@@ -16,6 +16,11 @@ public partial class ListEntryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await LoadShopListsAsync(searchBar?.Text);
+    }
+
+    async Task LoadShopListsAsync(string? searchText = null)
+    {
         if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
             await DisplayAlertAsync("Fără conexiune",
@@ -25,7 +30,14 @@ public partial class ListEntryPage : ContentPage
 
         try
         {
-            collectionView.ItemsSource = await service.GetShopListsAsync();
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                collectionView.ItemsSource = await service.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource = await service.SearchShopListsAsync(searchText);
+            }
         }
         catch (HttpRequestException ex)
         {
@@ -33,16 +45,27 @@ public partial class ListEntryPage : ContentPage
                 $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
         }
     }
-/*
-    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        await LoadShopListsAsync(searchBar.Text);
+        refreshView.IsRefreshing = false;
+    }
+
+    async void OnSearchButtonPressed(object? sender, EventArgs e)
+    {
+        await LoadShopListsAsync(searchBar.Text);
+    }
+
+    async void OnSearchBarTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(e.NewTextValue))
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        else
-            collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
+        {
+            await LoadShopListsAsync();
+        }
     }
-*/
-    async void OnShopListAddedClicked(object? sender, EventArgs e)
+
+    async void OnShopListAddedClicked(object sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
         {
@@ -56,7 +79,6 @@ public partial class ListEntryPage : ContentPage
             return;
 
         collectionView.SelectedItem = null;
-
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
         {
             ["ShopList"] = slist
