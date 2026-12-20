@@ -1,4 +1,4 @@
-using SQLite;
+
 using DuceacIoanaLab7.Data;
 using DuceacIoanaLab7.Models;
 
@@ -6,12 +6,12 @@ namespace DuceacIoanaLab7;
 
 public partial class ListPage : ContentPage, IQueryAttributable
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListPage(ShoppingListDatabase database)
+    public ListPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service; 
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -43,13 +43,13 @@ public partial class ListPage : ContentPage, IQueryAttributable
         slist.Date = DateTime.Now;
         try
         {
-            await database.SaveShopListAsync(slist);
+            await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
-        catch (SQLiteException)
+        catch (HttpRequestException ex)
         {
             await DisplayAlertAsync("Eroare",
-                "Există deja o listă cu această descriere.", "OK");
+                $"Lista nu a putut fi salvată: {ex.Message}", "OK");
         }
     }
 
@@ -63,9 +63,19 @@ public partial class ListPage : ContentPage, IQueryAttributable
                 $"Ștergeți lista „{slist.Description}”?", "Da", "Nu");
             if (!confirm)
                 return;
-
-            await database.DeleteShopListAsync(slist);
+            try
+            {
+                await service.DeleteShopListAsync(slist);
+            }
+            catch (HttpRequestException ex)
+            {
+                await DisplayAlertAsync("Eroare",
+                    $"Lista nu a putut fi ștearsă: {ex.Message}", "OK");
+                return;
+            }
         }
+
+        
         await Shell.Current.GoToAsync("..");
     }
 }

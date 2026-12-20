@@ -5,23 +5,35 @@ namespace DuceacIoanaLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (string.IsNullOrWhiteSpace(searchBar.Text))
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        else
-            collectionView.ItemsSource = await database.SearchShopListsAsync(searchBar.Text);
-    }
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+                "Verificați conexiunea la internet.", "OK");
+            return;
+        }
 
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
+    }
+/*
     async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(e.NewTextValue))
@@ -29,7 +41,7 @@ public partial class ListEntryPage : ContentPage
         else
             collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
     }
-
+*/
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>

@@ -11,9 +11,9 @@
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*" Margin="20" RowSpacing="10">
-        <SearchBar x:Name="searchBar"
+        <!--SearchBar x:Name="searchBar"
                    Placeholder="Search shopping lists..."
-                   TextChanged="OnSearchTextChanged" />
+                   TextChanged="OnSearchTextChanged" /-->
 
         <CollectionView x:Name="collectionView"
                         Grid.Row="1"
